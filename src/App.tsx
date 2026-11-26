@@ -1,3 +1,4 @@
+import { App as CapApp } from '@capacitor/app';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameCanvas } from './components/GameCanvas';
 import type { HudSnapshot } from './components/GameCanvas';
@@ -110,6 +111,61 @@ export function App() {
     audio.unlock();
     audio.startAmbientMusic();
   }, []);
+
+  // Handle Android hardware / gesture Back button cleanly without closing the app
+  const backStateRef = useRef({
+    showIntro,
+    screen,
+    paused,
+    pauseSettingsOpen,
+    hasCompletion: Boolean(completionResult),
+  });
+  backStateRef.current = {
+    showIntro,
+    screen,
+    paused,
+    pauseSettingsOpen,
+    hasCompletion: Boolean(completionResult),
+  };
+
+  useEffect(() => {
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+    CapApp.addListener('backButton', () => {
+      const st = backStateRef.current;
+      if (st.showIntro) {
+        handleIntroComplete();
+        return;
+      }
+      if (st.screen === 'playing') {
+        if (st.hasCompletion) {
+          setCompletionResult(null);
+          setScreen('menu');
+        } else if (st.pauseSettingsOpen) {
+          setPauseSettingsOpen(false);
+        } else if (st.paused) {
+          setPaused(false);
+        } else {
+          setPaused(true);
+        }
+        return;
+      }
+      if (st.screen !== 'menu') {
+        setScreen('menu');
+        return;
+      }
+      CapApp.exitApp();
+    })
+      .then((handle) => {
+        listenerHandle = handle;
+      })
+      .catch(() => {
+        // Ignore on web browsers where Capacitor native bridge isn't present
+      });
+
+    return () => {
+      listenerHandle?.remove().catch(() => {});
+    };
+  }, [handleIntroComplete]);
 
   const activeMaze = useMemo(() => {
     const seed = getLevelSeed(saveData, playingLevel);

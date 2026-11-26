@@ -10,22 +10,21 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   onVectorChange,
   sensitivity,
 }) => {
-  const baseRef = useRef<HTMLDivElement | null>(null);
+  const zoneRef = useRef<HTMLDivElement | null>(null);
   const pointerIdRef = useRef<number | null>(null);
-  const [knobPos, setKnobPos] = useState<Vec2>({ x: 0, y: 0 });
-  const [active, setActive] = useState(false);
+  const anchorRef = useRef<Vec2 | null>(null);
 
-  const maxRadius = 42;
+  const [anchorPos, setAnchorPos] = useState<Vec2 | null>(null);
+  const [knobPos, setKnobPos] = useState<Vec2>({ x: 0, y: 0 });
+
+  const maxRadius = 46;
 
   const updateFromClient = (clientX: number, clientY: number) => {
-    const el = baseRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
+    const anchor = anchorRef.current;
+    if (!anchor) return;
 
-    const dx = clientX - cx;
-    const dy = clientY - cy;
+    const dx = clientX - anchor.x;
+    const dy = clientY - anchor.y;
     const dist = Math.hypot(dx, dy);
 
     if (dist < 4) {
@@ -47,10 +46,17 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     e.preventDefault();
     e.stopPropagation();
     if (pointerIdRef.current !== null) return;
+
+    const rect = zoneRef.current?.getBoundingClientRect();
+    const localX = rect ? e.clientX - rect.left : e.clientX;
+    const localY = rect ? e.clientY - rect.top : e.clientY;
+
     pointerIdRef.current = e.pointerId;
+    anchorRef.current = { x: e.clientX, y: e.clientY };
+    setAnchorPos({ x: localX, y: localY });
+    setKnobPos({ x: 0, y: 0 });
+    onVectorChange({ x: 0, y: 0 });
     e.currentTarget.setPointerCapture(e.pointerId);
-    setActive(true);
-    updateFromClient(e.clientX, e.clientY);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -63,28 +69,43 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     if (pointerIdRef.current !== e.pointerId) return;
     e.preventDefault();
     pointerIdRef.current = null;
-    setActive(false);
+    anchorRef.current = null;
+    setAnchorPos(null);
     setKnobPos({ x: 0, y: 0 });
     onVectorChange({ x: 0, y: 0 });
   };
 
   return (
     <div
-      ref={baseRef}
-      className={`virtual-joystick ${active ? 'active' : ''}`}
+      ref={zoneRef}
+      className="joystick-touch-zone"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      aria-label="Movement Joystick"
+      aria-label="Touch Movement Area"
     >
-      <div className="joystick-ring" />
-      <div
-        className="joystick-knob"
-        style={{
-          transform: `translate3d(${knobPos.x}px, ${knobPos.y}px, 0)`,
-        }}
-      />
+      {!anchorPos && (
+        <div className="joystick-hint">TOUCH &amp; DRAG ANYWHERE BELOW TO MOVE</div>
+      )}
+
+      {anchorPos && (
+        <div
+          className="virtual-joystick active"
+          style={{
+            left: `${anchorPos.x}px`,
+            top: `${anchorPos.y}px`,
+          }}
+        >
+          <div className="joystick-ring" />
+          <div
+            className="joystick-knob"
+            style={{
+              transform: `translate3d(${knobPos.x}px, ${knobPos.y}px, 0)`,
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };

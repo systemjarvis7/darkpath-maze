@@ -806,27 +806,49 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* ================= VIRTUAL JOYSTICK ================= */
+/* ================= VIRTUAL JOYSTICK (BOTTOM HALF DYNAMIC) ================= */
+.joystick-touch-zone {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  touch-action: none;
+  z-index: 6;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.joystick-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(0, 240, 255, 0.36);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .virtual-joystick {
   position: absolute;
-  left: max(20px, env(safe-area-inset-left));
-  bottom: max(24px, env(safe-area-inset-bottom));
   width: 116px;
   height: 116px;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: rgba(5, 10, 26, 0.55);
-  border: 1.5px solid rgba(0, 240, 255, 0.32);
+  background: rgba(5, 10, 26, 0.58);
+  border: 1.5px solid rgba(0, 240, 255, 0.38);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: none;
-  z-index: 6;
+  pointer-events: none;
 }
 
 .virtual-joystick.active {
   border-color: var(--cyan);
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
 }
 
 .joystick-ring {
@@ -1018,8 +1040,6 @@ body,
   .virtual-joystick {
     width: 96px;
     height: 96px;
-    bottom: 12px;
-    left: 16px;
   }
   .joystick-knob {
     width: 38px;
