@@ -1,0 +1,17 @@
+{
+  "name": "DARKPATH – Beyond The Light",
+  "short_name": "DARKPATH",
+  "description": "Neon arcade maze game with dynamic flashlight, fog-of-war, perks, and 100 procedural levels.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050610",
+  "theme_color": "#050610",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
